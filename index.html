@@ -3,172 +3,353 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>우리집놀자 - 집 예약 플랫폼</title>
+  <title>우리집놀자 — Private House Stay & Lounge</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
-    :root { --pink: #FF3478; }
-    .bg-pink-brand { background-color: var(--pink); }
-    .text-pink-brand { color: var(--pink); }
-    .border-pink-brand { border-color: var(--pink); }
+    :root {
+      --accent: #FF3478;
+      --accent-soft: #FFF0F5;
+      --ink: #111318;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #F7F7F9;
+      color: var(--ink);
+    }
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(14px);
+    }
+    .hero-mesh {
+      background:
+        radial-gradient(circle at 12% 20%, rgba(255, 52, 120, 0.35), transparent 45%),
+        radial-gradient(circle at 88% 15%, rgba(255, 154, 108, 0.30), transparent 42%),
+        linear-gradient(135deg, #12131A 0%, #1E1826 55%, #2B1424 100%);
+    }
+    .room-card:hover .room-img {
+      transform: scale(1.04);
+    }
+    .room-img {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toast-enter {
+      animation: toastIn 0.25s ease-out;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
-<body class="bg-gray-50 text-gray-900 min-h-screen">
+<body class="min-h-screen flex flex-col">
 
-  <!-- 헤더 -->
-  <header class="bg-white border-b sticky top-0 z-30 shadow-sm">
-    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-      <div class="flex items-center gap-2 cursor-pointer" onclick="showTab('home')">
-        <span class="text-2xl font-extrabold text-pink-brand tracking-tight">우리집놀자</span>
-        <span class="text-xs bg-pink-50 text-pink-brand px-2 py-0.5 rounded-full font-semibold">VIP HOUSE</span>
-      </div>
-      <nav class="flex items-center gap-3 text-sm font-medium">
-        <button onclick="showTab('home')" class="hover:text-pink-brand">객실/예약</button>
-        <button onclick="showTab('my-bookings')" class="hover:text-pink-brand">내 예약</button>
-        <button id="admin-nav-btn" onclick="showTab('admin')" class="hidden text-white bg-gray-900 px-3 py-1.5 rounded-lg hover:bg-gray-700">관리자 콘솔</button>
-        <div id="auth-area" class="flex items-center gap-2">
-          <button onclick="openAuthModal('login')" class="bg-pink-brand text-white px-3.5 py-1.5 rounded-lg hover:opacity-90">로그인</button>
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-6 right-6 z-[70] bg-gray-950 text-white text-sm font-medium px-4 py-3 rounded-2xl shadow-2xl border border-white/10 toast-enter"></div>
+
+  <!-- Header -->
+  <header class="glass-nav border-b border-gray-200/80 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <button onclick="showTab('home')" class="flex items-center gap-2.5 text-left group">
+        <span class="w-9 h-9 rounded-xl bg-[#FF3478] text-white flex items-center justify-center font-black text-lg shadow-sm shadow-[#FF3478]/30 group-hover:scale-105 transition">W</span>
+        <div>
+          <div class="font-extrabold text-lg leading-none tracking-tight text-gray-950">우리집놀자</div>
+          <div class="text-[10px] font-bold tracking-widest text-[#FF3478] uppercase mt-0.5">Private Stay</div>
         </div>
+      </button>
+
+      <nav class="flex items-center gap-1.5 sm:gap-2 text-sm font-semibold">
+        <button id="nav-home" onclick="showTab('home')" class="px-3 py-2 rounded-xl bg-gray-950 text-white transition">객실</button>
+        <button id="nav-bookings" onclick="showTab('my-bookings')" class="px-3 py-2 rounded-xl text-gray-600 hover:bg-gray-100 transition">내 티켓</button>
+        <button id="admin-nav-btn" onclick="showTab('admin')" class="hidden px-3 py-2 rounded-xl bg-rose-50 text-[#FF3478] border border-rose-200 hover:bg-rose-100 transition">관리자</button>
+        <div id="auth-area" class="ml-1 flex items-center gap-2"></div>
       </nav>
     </div>
   </header>
 
-  <main class="max-w-5xl mx-auto px-4 py-8">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-7 space-y-8">
 
-    <!-- 홈 / 객실 목록 -->
-    <section id="tab-home">
-      <div class="bg-gradient-to-r from-[#FF3478] to-[#FF6B6B] rounded-2xl p-6 md:p-8 text-white mb-8 shadow-md">
-        <h1 class="text-2xl md:text-3xl font-bold mb-2">오늘 우리 집에서 뭐 하고 놀까?</h1>
-        <p class="text-pink-100 text-sm md:text-base">방 구경하고 원하는 날짜에 바로 예약하세요. 티켓이 즉시 발급됩니다.</p>
-      </div>
-
-      <div class="flex items-center justify-between mb-4">
-        <h2 class="text-xl font-bold">예약 가능한 객실 & 옵션</h2>
-        <button onclick="loadRooms()" class="text-xs text-gray-500 hover:text-gray-800 underline">새로고침</button>
-      </div>
-
-      <div id="rooms-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <p class="text-gray-400 text-sm">객실 정보를 불러오는 중...</p>
-      </div>
-    </section>
-
-    <!-- 내 예약 -->
-    <section id="tab-my-bookings" class="hidden">
-      <h2 class="text-xl font-bold mb-4">내 예약 내역</h2>
-      <div id="my-bookings-list" class="space-y-4">
-        <p class="text-gray-400 text-sm">로그인 후 확인할 수 있습니다.</p>
-      </div>
-    </section>
-
-    <!-- 관리자 콘솔 -->
-    <section id="tab-admin" class="hidden">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
-        <h2 class="text-2xl font-bold">관리자 명령 콘솔</h2>
-        <div class="flex gap-2 text-sm">
-          <button onclick="showAdminSub('rooms')" class="px-3 py-1.5 rounded-lg bg-gray-900 text-white">객실 수정/추가</button>
-          <button onclick="showAdminSub('users')" class="px-3 py-1.5 rounded-lg bg-gray-200 hover:bg-gray-300">가입 유저</button>
-          <button onclick="showAdminSub('bookings')" class="px-3 py-1.5 rounded-lg bg-gray-200 hover:bg-gray-300">전체 예약</button>
-          <button onclick="showAdminSub('cli')" class="px-3 py-1.5 rounded-lg bg-gray-200 hover:bg-gray-300">명령어 콘솔</button>
-        </div>
-      </div>
-
-      <!-- 객실 관리 -->
-      <div id="admin-sub-rooms" class="space-y-6">
-        <div class="bg-white p-5 rounded-xl border shadow-sm">
-          <h3 class="font-bold mb-3">새 객실 추가</h3>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
-            <input id="new-room-name" placeholder="객실 이름" class="border rounded-lg px-3 py-2" />
-            <input id="new-room-type" placeholder="유형 (예: 1박, 당일치기, 야식)" class="border rounded-lg px-3 py-2" />
-            <input id="new-room-price" type="number" placeholder="가격 (원)" class="border rounded-lg px-3 py-2" />
-            <input id="new-room-cap" type="number" placeholder="최대 인원" class="border rounded-lg px-3 py-2" />
-            <input id="new-room-img" placeholder="이미지 URL" class="border rounded-lg px-3 py-2 md:col-span-2" />
-            <input id="new-room-desc" placeholder="객실 설명" class="border rounded-lg px-3 py-2 md:col-span-3" />
+    <!-- HOME TAB -->
+    <section id="tab-home" class="space-y-7">
+      <!-- Hero -->
+      <div class="hero-mesh rounded-3xl p-6 sm:p-10 text-white relative overflow-hidden shadow-xl">
+        <div class="max-w-2xl relative z-10">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-rose-200 mb-4">
+            <span class="w-2 h-2 rounded-full bg-[#FF3478] animate-pulse"></span>
+            FRIENDS ONLY · INSTANT TICKET
           </div>
-          <button onclick="addRoom()" class="mt-3 bg-pink-brand text-white text-sm px-4 py-2 rounded-lg hover:opacity-90">객실 등록</button>
-        </div>
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-[1.15] mb-3">
+            우리 집, 오늘 밤<br/>프라이빗 호텔이 됩니다.
+          </h1>
+          <p class="text-gray-300 text-sm sm:text-base leading-relaxed mb-6">
+            날짜와 인원을 고르고 원하는 존을 예약하세요. 확정 즉시 디지털 입장 티켓과 후기 시스템이 연동됩니다.
+          </p>
 
-        <div id="admin-rooms-list" class="space-y-4"></div>
+          <!-- Search / Filter Bar -->
+          <div class="bg-white text-gray-900 rounded-2xl p-2 shadow-2xl grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+            <div class="sm:col-span-4 px-3 py-1.5">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400">검색</label>
+              <input id="filter-search" oninput="renderRooms()" type="text" placeholder="스위트, 보드게임, 야식..." class="w-full text-sm font-medium outline-none bg-transparent" />
+            </div>
+            <div class="sm:col-span-3 px-3 py-1.5 sm:border-l border-gray-100">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400">방문 날짜</label>
+              <input id="filter-date" type="date" class="w-full text-sm font-medium outline-none bg-transparent" />
+            </div>
+            <div class="sm:col-span-3 px-3 py-1.5 sm:border-l border-gray-100">
+              <label class="block text-[10px] font-bold uppercase tracking-wider text-gray-400">최소 인원</label>
+              <select id="filter-guests" onchange="renderRooms()" class="w-full text-sm font-medium outline-none bg-transparent">
+                <option value="1">1명 이상</option>
+                <option value="2">2명 이상</option>
+                <option value="3">3명 이상</option>
+                <option value="4">4명 이상</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <button onclick="renderRooms()" class="w-full h-11 rounded-xl bg-[#FF3478] hover:bg-[#e62768] text-white font-bold text-sm transition">찾기</button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- 가입 유저 목록 -->
-      <div id="admin-sub-users" class="hidden bg-white rounded-xl border shadow-sm overflow-x-auto">
+      <!-- Category Chips & Stats -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="category-chips" class="flex flex-wrap gap-2">
+          <button data-type="ALL" onclick="setTypeFilter('ALL')" class="chip-btn px-4 py-2 rounded-full text-xs font-bold bg-gray-950 text-white">전체</button>
+          <button data-type="1박" onclick="setTypeFilter('1박')" class="chip-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-gray-700 border hover:border-gray-300">1박 숙박</button>
+          <button data-type="당일치기" onclick="setTypeFilter('당일치기')" class="chip-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-gray-700 border hover:border-gray-300">당일치기</button>
+          <button data-type="야식" onclick="setTypeFilter('야식')" class="chip-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-gray-700 border hover:border-gray-300">야식 아지트</button>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-gray-500">
+          <span id="room-count-label" class="font-semibold text-gray-700">0개 객실</span>
+          <button onclick="loadRooms(true)" class="underline hover:text-gray-900">새로고침</button>
+        </div>
+      </div>
+
+      <!-- Rooms Grid -->
+      <div id="rooms-grid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white rounded-3xl h-80 animate-pulse border"></div>
+        <div class="bg-white rounded-3xl h-80 animate-pulse border"></div>
+        <div class="bg-white rounded-3xl h-80 animate-pulse border"></div>
+      </div>
+
+      <!-- Recent Reviews Strip -->
+      <div class="bg-white rounded-3xl border border-gray-200/80 p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold">최근 방문객 리얼 후기</h2>
+            <p class="text-xs text-gray-500">객실을 클릭해 상세 후기를 남길 수 있어요.</p>
+          </div>
+          <button onclick="shareSite()" class="text-xs font-bold px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 transition">사이트 링크 복사</button>
+        </div>
+        <div id="recent-reviews" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <p class="text-gray-400 text-xs">후기를 불러오는 중...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- MY BOOKINGS TAB -->
+    <section id="tab-my-bookings" class="hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-2xl font-black tracking-tight">내 입장 티켓</h2>
+          <p class="text-sm text-gray-500">확정된 예약 번호와 방문 일정을 확인하세요.</p>
+        </div>
+        <button onclick="loadMyBookings()" class="px-3.5 py-2 rounded-xl bg-white border text-xs font-bold hover:bg-gray-50">새로고침</button>
+      </div>
+      <div id="my-bookings-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ADMIN CONSOLE TAB -->
+    <section id="tab-admin" class="hidden space-y-6">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-[#FF3478]">Admin Console</span>
+          <h2 class="text-2xl font-black tracking-tight">운영 및 명령 콘솔</h2>
+        </div>
+        <div class="flex flex-wrap gap-1.5 bg-white p-1.5 rounded-2xl border text-xs font-bold">
+          <button id="subtab-rooms" onclick="showAdminSub('rooms')" class="px-3.5 py-2 rounded-xl bg-gray-950 text-white">객실 관리</button>
+          <button id="subtab-users" onclick="showAdminSub('users')" class="px-3.5 py-2 rounded-xl text-gray-600 hover:bg-gray-100">가입 유저</button>
+          <button id="subtab-bookings" onclick="showAdminSub('bookings')" class="px-3.5 py-2 rounded-xl text-gray-600 hover:bg-gray-100">예약 관리</button>
+          <button id="subtab-cli" onclick="showAdminSub('cli')" class="px-3.5 py-2 rounded-xl text-gray-600 hover:bg-gray-100">CLI 콘솔</button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border">
+          <div class="text-xs text-gray-400 font-semibold">등록 객실</div>
+          <div id="kpi-rooms" class="text-2xl font-black mt-1">-</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border">
+          <div class="text-xs text-gray-400 font-semibold">가입 유저</div>
+          <div id="kpi-users" class="text-2xl font-black mt-1">-</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border">
+          <div class="text-xs text-gray-400 font-semibold">총 예약</div>
+          <div id="kpi-bookings" class="text-2xl font-black mt-1">-</div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border">
+          <div class="text-xs text-gray-400 font-semibold">누적 후기</div>
+          <div id="kpi-reviews" class="text-2xl font-black mt-1">-</div>
+        </div>
+      </div>
+
+      <!-- Admin: Rooms -->
+      <div id="admin-sub-rooms" class="space-y-5">
+        <div class="bg-white p-6 rounded-3xl border shadow-sm">
+          <h3 class="font-extrabold text-base mb-4">새 객실 추가</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+            <input id="new-room-name" placeholder="객실 이름 (예: 루프탑 포차존)" class="border rounded-xl px-3.5 py-2.5" />
+            <select id="new-room-type" class="border rounded-xl px-3.5 py-2.5 bg-white">
+              <option value="당일치기">당일치기</option>
+              <option value="1박">1박</option>
+              <option value="야식">야식</option>
+            </select>
+            <input id="new-room-price" type="number" placeholder="가격 (원, 0=무료)" class="border rounded-xl px-3.5 py-2.5" />
+            <input id="new-room-cap" type="number" placeholder="최대 인원" class="border rounded-xl px-3.5 py-2.5" />
+            <input id="new-room-img" placeholder="이미지 URL" class="border rounded-xl px-3.5 py-2.5 md:col-span-2" />
+            <input id="new-room-desc" placeholder="객실 설명" class="border rounded-xl px-3.5 py-2.5 md:col-span-3" />
+          </div>
+          <button onclick="addRoom()" class="mt-4 bg-[#FF3478] text-white text-sm font-bold px-5 py-2.5 rounded-xl hover:opacity-90 transition">객실 등록</button>
+        </div>
+        <div id="admin-rooms-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Admin: Users -->
+      <div id="admin-sub-users" class="hidden bg-white rounded-3xl border shadow-sm overflow-x-auto">
         <table class="w-full text-sm text-left">
-          <thead class="bg-gray-100 border-b">
+          <thead class="bg-gray-50 border-b text-xs text-gray-500 uppercase">
             <tr>
-              <th class="p-3">ID</th>
-              <th class="p-3">이름</th>
-              <th class="p-3">이메일</th>
-              <th class="p-3">권한</th>
-              <th class="p-3">가입일</th>
+              <th class="p-4">ID</th>
+              <th class="p-4">이름</th>
+              <th class="p-4">이메일</th>
+              <th class="p-4">권한</th>
+              <th class="p-4">가입일</th>
+              <th class="p-4">액션</th>
             </tr>
           </thead>
           <tbody id="admin-users-tbody"></tbody>
         </table>
       </div>
 
-      <!-- 전체 예약 목록 -->
-      <div id="admin-sub-bookings" class="hidden bg-white rounded-xl border shadow-sm overflow-x-auto">
+      <!-- Admin: Bookings -->
+      <div id="admin-sub-bookings" class="hidden bg-white rounded-3xl border shadow-sm overflow-x-auto">
         <table class="w-full text-sm text-left">
-          <thead class="bg-gray-100 border-b">
+          <thead class="bg-gray-50 border-b text-xs text-gray-500 uppercase">
             <tr>
-              <th class="p-3">예약번호</th>
-              <th class="p-3">예약자 이메일</th>
-              <th class="p-3">객실명</th>
-              <th class="p-3">날짜</th>
-              <th class="p-3">인원</th>
-              <th class="p-3">관리</th>
+              <th class="p-4">티켓코드</th>
+              <th class="p-4">예약자</th>
+              <th class="p-4">객실</th>
+              <th class="p-4">날짜</th>
+              <th class="p-4">인원</th>
+              <th class="p-4">상태</th>
+              <th class="p-4">관리</th>
             </tr>
           </thead>
           <tbody id="admin-bookings-tbody"></tbody>
         </table>
       </div>
 
-      <!-- CLI 콘솔 -->
-      <div id="admin-sub-cli" class="hidden bg-gray-900 text-green-400 font-mono text-sm p-4 rounded-xl shadow-inner">
-        <div id="cli-output" class="h-64 overflow-y-auto mb-3 space-y-1 whitespace-pre-wrap">우리집놀자 관리자 콘솔 v1.0 (help 입력으로 명령어 확인)</div>
-        <div class="flex gap-2 border-t border-gray-700 pt-2">
-          <span>admin@woorijib:~$</span>
-          <input id="cli-input" type="text" class="flex-1 bg-transparent outline-none text-white" placeholder="help, users, rooms, bookings, clear" onkeydown="if(event.key==='Enter') runCliCommand()" />
+      <!-- Admin: CLI -->
+      <div id="admin-sub-cli" class="hidden bg-[#0E1015] text-emerald-400 font-mono text-sm p-5 rounded-3xl border border-gray-800 shadow-xl">
+        <div id="cli-output" class="h-72 overflow-y-auto mb-3 space-y-1 whitespace-pre-wrap text-xs sm:text-sm">우리집놀자 CLI v2.0 — `help`를 입력해 명령어를 확인하세요.</div>
+        <div class="flex items-center gap-2 border-t border-gray-800 pt-3">
+          <span class="text-rose-400 font-bold">admin@wc-myhouse:~$</span>
+          <input id="cli-input" type="text" class="flex-1 bg-transparent outline-none text-white" placeholder="help, users, rooms, bookings, reviews, clear" onkeydown="if(event.key==='Enter') runCliCommand()" />
         </div>
       </div>
     </section>
   </main>
 
-  <!-- 로그인 / 회원가입 모달 -->
-  <div id="auth-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-xl">
-      <div class="flex justify-between items-center mb-4">
-        <h3 id="auth-modal-title" class="text-lg font-bold">로그인</h3>
-        <button onclick="closeAuthModal()" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+  <!-- Room Detail & Reviews Modal -->
+  <div id="detail-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="relative">
+        <img id="detail-img" src="" class="w-full h-60 object-cover" />
+        <button onclick="closeDetailModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/60 text-white font-bold flex items-center justify-center hover:bg-black">&times;</button>
       </div>
-      <div class="space-y-3 text-sm">
-        <input id="auth-name" type="text" placeholder="이름 (닉네임)" class="hidden w-full border rounded-lg px-3 py-2" />
-        <input id="auth-email" type="email" placeholder="이메일" class="w-full border rounded-lg px-3 py-2" />
-        <input id="auth-password" type="password" placeholder="비밀번호" class="w-full border rounded-lg px-3 py-2" />
-        <p id="auth-error" class="text-red-500 text-xs"></p>
-        <button id="auth-submit-btn" onclick="submitAuth()" class="w-full bg-pink-brand text-white py-2.5 rounded-lg font-semibold">로그인</button>
-        <button id="auth-toggle-btn" onclick="toggleAuthMode()" class="w-full text-xs text-gray-500 hover:underline mt-1">계정이 없으신가요? 회원가입</button>
+      <div class="p-6 space-y-5">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <span id="detail-type" class="inline-block text-xs font-bold px-2.5 py-1 rounded-full bg-rose-50 text-[#FF3478] mb-2"></span>
+            <h3 id="detail-name" class="text-2xl font-black"></h3>
+            <p id="detail-desc" class="text-sm text-gray-500 mt-1"></p>
+          </div>
+          <div class="text-right">
+            <div id="detail-rating" class="text-sm font-extrabold text-amber-500"></div>
+            <div id="detail-price" class="text-lg font-black text-gray-900 mt-0.5"></div>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button onclick="openBookingFromDetail()" class="flex-1 bg-[#FF3478] text-white py-3 rounded-2xl font-bold text-sm hover:opacity-95 transition">이 객실 예약하기</button>
+          <button onclick="shareRoom()" class="px-4 py-3 rounded-2xl border font-bold text-sm hover:bg-gray-50 transition">공유</button>
+        </div>
+
+        <div class="border-t pt-5 space-y-4">
+          <h4 class="font-extrabold text-base">방문객 후기</h4>
+          <div class="bg-gray-50 p-4 rounded-2xl space-y-2.5">
+            <div class="flex items-center gap-2 text-sm">
+              <label class="text-xs font-bold text-gray-500">별점</label>
+              <select id="review-rating" class="border rounded-xl px-2.5 py-1.5 bg-white text-sm font-bold">
+                <option value="5">★★★★★ (5.0)</option>
+                <option value="4">★★★★☆ (4.0)</option>
+                <option value="3">★★★☆☆ (3.0)</option>
+                <option value="2">★★☆☆☆ (2.0)</option>
+                <option value="1">★☆☆☆☆ (1.0)</option>
+              </select>
+            </div>
+            <textarea id="review-comment" rows="2" placeholder="이번 방문은 어땠나요? 솔직한 후기를 남겨주세요." class="w-full border rounded-xl px-3.5 py-2.5 text-sm bg-white outline-none"></textarea>
+            <button onclick="submitReview()" class="bg-gray-950 text-white text-xs font-bold px-4 py-2 rounded-xl hover:bg-gray-800">후기 등록</button>
+          </div>
+          <div id="detail-reviews-list" class="space-y-2.5"></div>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- 예약 모달 -->
-  <div id="booking-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-6 shadow-xl">
+  <!-- Auth Modal -->
+  <div id="auth-modal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl">
       <div class="flex justify-between items-center mb-4">
-        <h3 class="text-lg font-bold">객실 예약하기</h3>
-        <button onclick="closeBookingModal()" class="text-gray-400 hover:text-gray-700 text-xl">&times;</button>
+        <h3 id="auth-modal-title" class="text-xl font-black">로그인</h3>
+        <button onclick="closeAuthModal()" class="text-gray-400 hover:text-gray-800 text-2xl leading-none">&times;</button>
       </div>
-      <p id="booking-room-title" class="font-semibold text-pink-brand mb-3"></p>
+      <div class="space-y-3 text-sm">
+        <input id="auth-name" type="text" placeholder="이름 (닉네임)" class="hidden w-full border rounded-xl px-3.5 py-2.5" />
+        <input id="auth-email" type="email" placeholder="이메일" class="w-full border rounded-xl px-3.5 py-2.5" />
+        <input id="auth-password" type="password" placeholder="비밀번호 (4자 이상)" class="w-full border rounded-xl px-3.5 py-2.5" />
+        <p id="auth-error" class="text-rose-600 text-xs font-semibold"></p>
+        <button id="auth-submit-btn" onclick="submitAuth()" class="w-full bg-[#FF3478] text-white py-3 rounded-xl font-bold">로그인</button>
+        <button id="auth-toggle-btn" onclick="toggleAuthMode()" class="w-full text-xs text-gray-500 hover:underline pt-1">계정이 없으신가요? 회원가입</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Booking Modal -->
+  <div id="booking-modal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="text-xl font-black">예약 확정</h3>
+        <button onclick="closeBookingModal()" class="text-gray-400 hover:text-gray-800 text-2xl leading-none">&times;</button>
+      </div>
+      <p id="booking-room-title" class="font-bold text-[#FF3478] text-sm mb-4"></p>
       <div class="space-y-3 text-sm">
         <div>
-          <label class="block text-xs text-gray-500 mb-1">방문 날짜</label>
-          <input id="booking-date" type="date" class="w-full border rounded-lg px-3 py-2" />
+          <label class="block text-xs font-bold text-gray-500 mb-1">방문 날짜</label>
+          <input id="booking-date" type="date" class="w-full border rounded-xl px-3.5 py-2.5" />
         </div>
         <div>
-          <label class="block text-xs text-gray-500 mb-1">인원 수</label>
-          <input id="booking-guests" type="number" min="1" value="1" class="w-full border rounded-lg px-3 py-2" />
+          <label class="block text-xs font-bold text-gray-500 mb-1">인원 수</label>
+          <input id="booking-guests" type="number" min="1" value="2" class="w-full border rounded-xl px-3.5 py-2.5" />
         </div>
-        <button onclick="confirmBooking()" class="w-full bg-pink-brand text-white py-2.5 rounded-lg font-semibold">예약 확정하기</button>
+        <div>
+          <label class="block text-xs font-bold text-gray-500 mb-1">요청사항 / 야식 메모</label>
+          <input id="booking-memo" type="text" placeholder="예: 치킨 시켜먹을게요, 주차 가능해요?" class="w-full border rounded-xl px-3.5 py-2.5" />
+        </div>
+        <button onclick="confirmBooking()" class="w-full bg-[#FF3478] text-white py-3 rounded-xl font-bold mt-1">티켓 발급하기</button>
       </div>
     </div>
   </div>
@@ -177,18 +358,34 @@
     let currentUser = JSON.parse(localStorage.getItem('wj_user') || 'null');
     let authMode = 'login';
     let roomsCache = [];
-    let selectedRoom = null;
+    let selectedType = 'ALL';
+    let activeRoom = null;
+    let bookingRoom = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function formatPrice(price) {
+      const n = Number(price) || 0;
+      return n === 0 ? 'FREE · 지인 찬스' : `${n.toLocaleString()}원`;
+    }
 
     function updateAuthUI() {
       const area = document.getElementById('auth-area');
       const adminBtn = document.getElementById('admin-nav-btn');
       if (currentUser) {
-        area.innerHTML = `<span class="text-xs text-gray-600 hidden sm:inline">${currentUser.name}님</span>
-          <button onclick="logout()" class="border px-3 py-1.5 rounded-lg text-xs hover:bg-gray-100">로그아웃</button>`;
-        if (currentUser.is_admin) adminBtn.classList.remove('hidden');
-        else adminBtn.classList.add('hidden');
+        area.innerHTML = `
+          <span class="hidden md:inline text-xs font-bold text-gray-700 px-2">${currentUser.name}</span>
+          <button onclick="logout()" class="px-3 py-2 rounded-xl border text-xs font-bold hover:bg-gray-100">로그아웃</button>
+        `;
+        adminBtn.classList.toggle('hidden', !currentUser.is_admin);
       } else {
-        area.innerHTML = `<button onclick="openAuthModal('login')" class="bg-pink-brand text-white px-3.5 py-1.5 rounded-lg hover:opacity-90">로그인</button>`;
+        area.innerHTML = `<button onclick="openAuthModal('login')" class="px-4 py-2 rounded-xl bg-[#FF3478] text-white text-xs font-bold hover:opacity-90">로그인</button>`;
         adminBtn.classList.add('hidden');
       }
     }
@@ -197,31 +394,279 @@
       ['home', 'my-bookings', 'admin'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
       });
-      if (tab === 'home') loadRooms();
+      document.getElementById('nav-home').className = tab === 'home'
+        ? 'px-3 py-2 rounded-xl bg-gray-950 text-white transition'
+        : 'px-3 py-2 rounded-xl text-gray-600 hover:bg-gray-100 transition';
+      document.getElementById('nav-bookings').className = tab === 'my-bookings'
+        ? 'px-3 py-2 rounded-xl bg-gray-950 text-white transition'
+        : 'px-3 py-2 rounded-xl text-gray-600 hover:bg-gray-100 transition';
+
+      if (tab === 'home') { loadRooms(); loadRecentReviews(); }
       if (tab === 'my-bookings') loadMyBookings();
       if (tab === 'admin') {
-        loadAdminRooms();
-        loadAdminUsers();
-        loadAdminBookings();
+        if (!currentUser?.is_admin) {
+          showToast('관리자 계정만 접근할 수 있습니다.');
+          return showTab('home');
+        }
+        refreshAdminAll();
       }
     }
 
-    function showAdminSub(sub) {
-      ['rooms', 'users', 'bookings', 'cli'].forEach(s => {
-        document.getElementById('admin-sub-' + s).classList.toggle('hidden', s !== sub);
+    function setTypeFilter(type) {
+      selectedType = type;
+      document.querySelectorAll('.chip-btn').forEach(btn => {
+        const active = btn.dataset.type === type;
+        btn.className = active
+          ? 'chip-btn px-4 py-2 rounded-full text-xs font-bold bg-gray-950 text-white'
+          : 'chip-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-gray-700 border hover:border-gray-300';
       });
-      if (sub === 'rooms') loadAdminRooms();
-      if (sub === 'users') loadAdminUsers();
-      if (sub === 'bookings') loadAdminBookings();
+      renderRooms();
+    }
+
+    async function loadRooms(notify = false) {
+      const res = await fetch('/api/rooms');
+      const data = await res.json();
+      roomsCache = Array.isArray(data) ? data : [];
+      renderRooms();
+      if (notify) showToast('객실 목록을 갱신했습니다.');
+    }
+
+    function renderRooms() {
+      const q = (document.getElementById('filter-search')?.value || '').trim().toLowerCase();
+      const minGuests = Number(document.getElementById('filter-guests')?.value || 1);
+
+      const filtered = roomsCache.filter(r => {
+        const matchesType = selectedType === 'ALL' || (r.type || '').includes(selectedType);
+        const matchesCap = (Number(r.capacity) || 1) >= minGuests;
+        const matchesQuery = !q ||
+          (r.name || '').toLowerCase().includes(q) ||
+          (r.description || '').toLowerCase().includes(q) ||
+          (r.type || '').toLowerCase().includes(q);
+        return matchesType && matchesCap && matchesQuery;
+      });
+
+      document.getElementById('room-count-label').textContent = `${filtered.length}개 객실`;
+      const grid = document.getElementById('rooms-grid');
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-3 bg-white rounded-3xl border p-10 text-center text-gray-500 text-sm">조건에 맞는 객실이 없습니다.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(r => `
+        <article onclick="openDetailModal(${r.id})" class="room-card cursor-pointer bg-white rounded-3xl overflow-hidden border border-gray-200/80 shadow-sm hover:shadow-xl transition flex flex-col">
+          <div class="relative h-52 overflow-hidden bg-gray-100">
+            <img src="${r.image_url || 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1000&q=80'}" class="room-img w-full h-full object-cover" />
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/65 backdrop-blur-xs text-white text-[11px] font-bold">${r.type || '옵션'}</span>
+            <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/95 text-gray-900 text-[11px] font-extrabold shadow-xs">★ ${Number(r.avg_rating || 5).toFixed(1)} (${r.review_count || 0})</span>
+          </div>
+          <div class="p-5 flex-1 flex flex-col">
+            <div class="text-[11px] font-bold text-gray-400 mb-1">최대 ${r.capacity}명</div>
+            <h3 class="font-extrabold text-lg text-gray-950 mb-1.5">${r.name}</h3>
+            <p class="text-xs text-gray-500 leading-relaxed line-clamp-2 flex-1">${r.description || ''}</p>
+            <div class="mt-4 pt-3.5 border-t border-gray-100 flex items-center justify-between">
+              <span class="font-black text-sm text-gray-950">${formatPrice(r.price)}</span>
+              <button onclick="event.stopPropagation(); openBookingModal(${r.id})" class="px-3.5 py-2 rounded-xl bg-[#FF3478] text-white text-xs font-bold hover:opacity-90">예약하기</button>
+            </div>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    async function loadRecentReviews() {
+      const res = await fetch('/api/reviews');
+      const list = await res.json();
+      const el = document.getElementById('recent-reviews');
+      const arr = Array.isArray(list) ? list.slice(0, 3) : [];
+      if (arr.length === 0) {
+        el.innerHTML = `<p class="text-xs text-gray-400 col-span-3">아직 등록된 후기가 없습니다.</p>`;
+        return;
+      }
+      el.innerHTML = arr.map(rv => `
+        <div class="bg-gray-50 rounded-2xl p-4 border border-gray-100">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="font-bold text-xs text-gray-900">${rv.user_name}</span>
+            <span class="text-xs font-extrabold text-amber-500">${'★'.repeat(rv.rating)}</span>
+          </div>
+          <p class="text-xs text-gray-600 leading-relaxed">"${rv.comment}"</p>
+        </div>
+      `).join('');
+    }
+
+    async function openDetailModal(roomId) {
+      const room = roomsCache.find(r => r.id === roomId);
+      if (!room) return;
+      activeRoom = room;
+      document.getElementById('detail-img').src = room.image_url || '';
+      document.getElementById('detail-type').textContent = room.type || '옵션';
+      document.getElementById('detail-name').textContent = room.name;
+      document.getElementById('detail-desc').textContent = room.description || '';
+      document.getElementById('detail-rating').textContent = `★ ${Number(room.avg_rating || 5).toFixed(1)} (${room.review_count || 0}개 후기)`;
+      document.getElementById('detail-price').textContent = formatPrice(room.price);
+      document.getElementById('detail-modal').classList.remove('hidden');
+      await loadDetailReviews(roomId);
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    async function loadDetailReviews(roomId) {
+      const res = await fetch(`/api/reviews?roomId=${roomId}`);
+      const rows = await res.json();
+      const el = document.getElementById('detail-reviews-list');
+      if (!Array.isArray(rows) || rows.length === 0) {
+        el.innerHTML = `<p class="text-xs text-gray-400">첫 번째 후기를 남겨보세요!</p>`;
+        return;
+      }
+      el.innerHTML = rows.map(rv => `
+        <div class="border rounded-2xl p-3.5 text-xs">
+          <div class="flex items-center justify-between mb-1">
+            <span class="font-bold text-gray-900">${rv.user_name}</span>
+            <span class="text-amber-500 font-bold">${'★'.repeat(rv.rating)}</span>
+          </div>
+          <p class="text-gray-600">${rv.comment}</p>
+        </div>
+      `).join('');
+    }
+
+    async function submitReview() {
+      if (!currentUser) {
+        closeDetailModal();
+        return openAuthModal('login');
+      }
+      const comment = document.getElementById('review-comment').value.trim();
+      const rating = Number(document.getElementById('review-rating').value);
+      if (!comment) return showToast('후기 내용을 입력해 주세요.');
+
+      const res = await fetch('/api/reviews', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          room_id: activeRoom.id,
+          user_email: currentUser.email,
+          user_name: currentUser.name,
+          rating,
+          comment
+        })
+      });
+      if (res.ok) {
+        document.getElementById('review-comment').value = '';
+        showToast('후기가 등록되었습니다.');
+        await loadDetailReviews(activeRoom.id);
+        await loadRooms();
+        await loadRecentReviews();
+      }
+    }
+
+    function openBookingFromDetail() {
+      const id = activeRoom?.id;
+      closeDetailModal();
+      if (id) openBookingModal(id);
+    }
+
+    function openBookingModal(roomId) {
+      if (!currentUser) return openAuthModal('login');
+      bookingRoom = roomsCache.find(r => r.id === roomId);
+      if (!bookingRoom) return;
+      document.getElementById('booking-room-title').textContent = `${bookingRoom.name} · ${formatPrice(bookingRoom.price)}`;
+      const filterDate = document.getElementById('filter-date')?.value;
+      if (filterDate) document.getElementById('booking-date').value = filterDate;
+      else document.getElementById('booking-date').valueAsDate = new Date();
+      document.getElementById('booking-modal').classList.remove('hidden');
+    }
+
+    function closeBookingModal() {
+      document.getElementById('booking-modal').classList.add('hidden');
+    }
+
+    async function confirmBooking() {
+      const check_in = document.getElementById('booking-date').value;
+      const guests = document.getElementById('booking-guests').value;
+      const memo = document.getElementById('booking-memo').value.trim();
+      const booking_code = 'WJ-' + Math.floor(100000 + Math.random() * 900000);
+
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          booking_code,
+          user_email: currentUser.email,
+          room_id: bookingRoom.id,
+          room_name: bookingRoom.name,
+          check_in,
+          guests,
+          total_price: bookingRoom.price,
+          memo
+        })
+      });
+
+      if (res.ok) {
+        closeBookingModal();
+        showToast(`입장 티켓 발급 완료 (${booking_code})`);
+        showTab('my-bookings');
+      } else {
+        showToast('예약 처리 중 오류가 발생했습니다.');
+      }
+    }
+
+    async function loadMyBookings() {
+      const el = document.getElementById('my-bookings-list');
+      if (!currentUser) {
+        el.innerHTML = `<div class="bg-white rounded-3xl border p-8 text-center text-sm text-gray-500">로그인 후 내 티켓을 확인할 수 있습니다.</div>`;
+        return;
+      }
+      const res = await fetch('/api/bookings');
+      const all = await res.json();
+      const mine = (Array.isArray(all) ? all : []).filter(b => b.user_email === currentUser.email);
+
+      if (mine.length === 0) {
+        el.innerHTML = `<div class="bg-white rounded-3xl border p-8 text-center text-sm text-gray-500">아직 발급된 티켓이 없습니다.</div>`;
+        return;
+      }
+
+      el.innerHTML = mine.map(b => `
+        <div class="bg-white rounded-3xl border border-gray-200/80 p-5 flex flex-col justify-between gap-4 shadow-xs">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="font-mono text-xs font-extrabold text-[#FF3478] bg-rose-50 px-2.5 py-1 rounded-lg">${b.booking_code}</span>
+              <h3 class="font-extrabold text-lg mt-2">${b.room_name}</h3>
+              <p class="text-xs text-gray-500 mt-0.5">일정: ${b.check_in} · 인원: ${b.guests}명</p>
+              ${b.memo ? `<p class="text-xs text-gray-600 mt-1.5 bg-gray-50 px-3 py-1.5 rounded-xl">메모: ${b.memo}</p>` : ''}
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${b.status === 'CANCELLED' ? 'bg-gray-100 text-gray-500' : 'bg-emerald-50 text-emerald-700'}">${b.status || 'CONFIRMED'}</span>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-dashed">
+            <button onclick="copyTicket('${b.booking_code}', '${b.room_name}', '${b.check_in}')" class="text-xs font-bold text-gray-700 hover:text-gray-950 underline">티켓 복사</button>
+            <button onclick="deleteBooking(${b.id}, true)" class="text-xs font-bold text-rose-600 hover:underline">예약 취소</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function copyTicket(code, room, date) {
+      navigator.clipboard?.writeText(`[우리집놀자 티켓] ${code} | ${room} | ${date}`);
+      showToast('티켓 정보가 복사되었습니다.');
+    }
+
+    function shareSite() {
+      navigator.clipboard?.writeText(window.location.href);
+      showToast('사이트 링크가 복사되었습니다.');
+    }
+
+    function shareRoom() {
+      if (!activeRoom) return;
+      navigator.clipboard?.writeText(`${window.location.href} — ${activeRoom.name}`);
+      showToast('객실 링크가 복사되었습니다.');
     }
 
     function openAuthModal(mode) {
       authMode = mode;
-      document.getElementById('auth-error').innerText = '';
+      document.getElementById('auth-error').textContent = '';
       document.getElementById('auth-name').classList.toggle('hidden', mode === 'login');
-      document.getElementById('auth-modal-title').innerText = mode === 'login' ? '로그인' : '회원가입';
-      document.getElementById('auth-submit-btn').innerText = mode === 'login' ? '로그인' : '가입하기';
-      document.getElementById('auth-toggle-btn').innerText = mode === 'login' ? '계정이 없으신가요? 회원가입' : '이미 계정이 있나요? 로그인';
+      document.getElementById('auth-modal-title').textContent = mode === 'login' ? '로그인' : '회원가입';
+      document.getElementById('auth-submit-btn').textContent = mode === 'login' ? '로그인' : '가입하기';
+      document.getElementById('auth-toggle-btn').textContent = mode === 'login' ? '계정이 없으신가요? 회원가입' : '이미 계정이 있나요? 로그인';
       document.getElementById('auth-modal').classList.remove('hidden');
     }
 
@@ -235,14 +680,9 @@
 
     async function submitAuth() {
       const email = document.getElementById('auth-email').value.trim();
-      const password = document.getElementById('auth-password').value.trim();
+      const password = document.getElementById('auth-password').value;
       const name = document.getElementById('auth-name').value.trim();
       const errEl = document.getElementById('auth-error');
-
-      if (!email || !password || (authMode === 'signup' && !name)) {
-        errEl.innerText = '모든 항목을 입력해 주세요.';
-        return;
-      }
 
       const res = await fetch('/api/auth', {
         method: 'POST',
@@ -251,14 +691,14 @@
       });
       const data = await res.json();
       if (!res.ok) {
-        errEl.innerText = data.error || '오류가 발생했습니다.';
+        errEl.textContent = data.error || '인증에 실패했습니다.';
         return;
       }
-
       currentUser = data.user;
       localStorage.setItem('wj_user', JSON.stringify(currentUser));
       updateAuthUI();
       closeAuthModal();
+      showToast(`${currentUser.name}님 환영합니다!`);
     }
 
     function logout() {
@@ -266,131 +706,54 @@
       localStorage.removeItem('wj_user');
       updateAuthUI();
       showTab('home');
+      showToast('로그아웃 되었습니다.');
     }
 
-    async function loadRooms() {
-      const res = await fetch('/api/rooms');
-      const rooms = await res.json();
-      roomsCache = Array.isArray(rooms) ? rooms : [];
-      const grid = document.getElementById('rooms-grid');
-
-      if (roomsCache.length === 0) {
-        grid.innerHTML = '<p class="text-gray-400 text-sm col-span-3">등록된 객실이 없습니다. 먼저 /api/init-db 에 접속해 테이블을 생성해 주세요.</p>';
-        return;
-      }
-
-      grid.innerHTML = roomsCache.map(r => `
-        <div class="bg-white rounded-2xl overflow-hidden border shadow-sm hover:shadow-md transition flex flex-col">
-          <img src="${r.image_url || 'https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80'}" class="h-44 w-full object-cover" />
-          <div class="p-4 flex-1 flex flex-col">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-xs font-semibold text-pink-brand bg-pink-50 px-2 py-0.5 rounded">${r.type || '옵션'}</span>
-              <span class="text-xs text-gray-500">최대 ${r.capacity}명</span>
-            </div>
-            <h3 class="font-bold text-lg mb-1">${r.name}</h3>
-            <p class="text-xs text-gray-500 mb-4 flex-1">${r.description || ''}</p>
-            <div class="flex items-center justify-between pt-3 border-t">
-              <span class="font-extrabold text-gray-900">${Number(r.price) === 0 ? '무료 (지인 찬스)' : Number(r.price).toLocaleString() + '원'}</span>
-              <button onclick="openBookingModal(${r.id})" class="bg-pink-brand text-white text-xs px-3.5 py-2 rounded-lg font-semibold hover:opacity-90">예약하기</button>
-            </div>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function openBookingModal(roomId) {
-      if (!currentUser) {
-        openAuthModal('login');
-        return;
-      }
-      selectedRoom = roomsCache.find(r => r.id === roomId);
-      document.getElementById('booking-room-title').innerText = selectedRoom.name;
-      document.getElementById('booking-date').valueAsDate = new Date();
-      document.getElementById('booking-modal').classList.remove('hidden');
-    }
-
-    function closeBookingModal() {
-      document.getElementById('booking-modal').classList.add('hidden');
-    }
-
-    async function confirmBooking() {
-      const check_in = document.getElementById('booking-date').value;
-      const guests = document.getElementById('booking-guests').value;
-      const booking_code = 'WJ-' + Math.floor(100000 + Math.random() * 900000);
-
-      const res = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          booking_code,
-          user_email: currentUser.email,
-          room_id: selectedRoom.id,
-          room_name: selectedRoom.name,
-          check_in,
-          guests,
-          total_price: selectedRoom.price
-        })
+    // Admin
+    function showAdminSub(sub) {
+      ['rooms', 'users', 'bookings', 'cli'].forEach(s => {
+        document.getElementById('admin-sub-' + s).classList.toggle('hidden', s !== sub);
+        document.getElementById('subtab-' + s).className = s === sub
+          ? 'px-3.5 py-2 rounded-xl bg-gray-950 text-white'
+          : 'px-3.5 py-2 rounded-xl text-gray-600 hover:bg-gray-100';
       });
-
-      if (res.ok) {
-        alert(`예약 확정! 예약번호: ${booking_code}`);
-        closeBookingModal();
-        showTab('my-bookings');
-      } else {
-        alert('예약 중 오류가 발생했습니다.');
-      }
     }
 
-    async function loadMyBookings() {
-      const el = document.getElementById('my-bookings-list');
-      if (!currentUser) {
-        el.innerHTML = '<p class="text-gray-400 text-sm">로그인 후 확인할 수 있습니다.</p>';
-        return;
-      }
-      const res = await fetch('/api/bookings');
-      const all = await res.json();
-      const mine = (Array.isArray(all) ? all : []).filter(b => b.user_email === currentUser.email);
+    async function refreshAdminAll() {
+      const [roomsRes, usersRes, bookingsRes, reviewsRes] = await Promise.all([
+        fetch('/api/rooms'),
+        fetch('/api/users'),
+        fetch('/api/bookings'),
+        fetch('/api/reviews')
+      ]);
+      const [rooms, users, bookings, reviews] = await Promise.all([
+        roomsRes.json(), usersRes.json(), bookingsRes.json(), reviewsRes.json()
+      ]);
 
-      if (mine.length === 0) {
-        el.innerHTML = '<p class="text-gray-400 text-sm">아직 예약 내역이 없습니다.</p>';
-        return;
-      }
+      roomsCache = Array.isArray(rooms) ? rooms : [];
+      document.getElementById('kpi-rooms').textContent = roomsCache.length;
+      document.getElementById('kpi-users').textContent = Array.isArray(users) ? users.length : 0;
+      document.getElementById('kpi-bookings').textContent = Array.isArray(bookings) ? bookings.length : 0;
+      document.getElementById('kpi-reviews').textContent = Array.isArray(reviews) ? reviews.length : 0;
 
-      el.innerHTML = mine.map(b => `
-        <div class="bg-white p-4 rounded-xl border shadow-sm flex flex-wrap justify-between items-center gap-3">
-          <div>
-            <span class="text-xs font-mono text-pink-brand font-bold">${b.booking_code}</span>
-            <h4 class="font-bold">${b.room_name}</h4>
-            <p class="text-xs text-gray-500">날짜: ${b.check_in} · 인원: ${b.guests}명</p>
+      renderAdminRooms();
+      renderAdminUsers(Array.isArray(users) ? users : []);
+      renderAdminBookings(Array.isArray(bookings) ? bookings : []);
+    }
+
+    function renderAdminRooms() {
+      document.getElementById('admin-rooms-list').innerHTML = roomsCache.map(r => `
+        <div class="bg-white p-4 rounded-2xl border grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center text-sm">
+          <input id="edit-name-${r.id}" value="${r.name}" class="border rounded-xl px-3 py-2 md:col-span-3" />
+          <input id="edit-price-${r.id}" type="number" value="${r.price}" class="border rounded-xl px-3 py-2 md:col-span-2" />
+          <input id="edit-cap-${r.id}" type="number" value="${r.capacity}" class="border rounded-xl px-3 py-2 md:col-span-1" />
+          <input id="edit-type-${r.id}" value="${r.type || ''}" class="border rounded-xl px-3 py-2 md:col-span-2" />
+          <div class="flex gap-1.5 md:col-span-4">
+            <button onclick="saveRoom(${r.id})" class="flex-1 bg-gray-950 text-white py-2 rounded-xl text-xs font-bold">저장</button>
+            <button onclick="removeRoom(${r.id})" class="px-3 bg-rose-600 text-white py-2 rounded-xl text-xs font-bold">삭제</button>
           </div>
-          <button onclick="deleteBooking(${b.id}, true)" class="text-xs text-red-500 border border-red-200 px-3 py-1.5 rounded-lg hover:bg-red-50">예약 취소</button>
-        </div>
-      `).join('');
-    }
-
-    async function deleteBooking(id, isMyTab = false) {
-      if (!confirm('정말 취소하시겠습니까?')) return;
-      await fetch(`/api/bookings?id=${id}`, { method: 'DELETE' });
-      if (isMyTab) loadMyBookings();
-      else loadAdminBookings();
-    }
-
-    // 관리자 기능
-    async function loadAdminRooms() {
-      await loadRooms();
-      const el = document.getElementById('admin-rooms-list');
-      el.innerHTML = roomsCache.map(r => `
-        <div class="bg-white p-4 rounded-xl border shadow-sm grid grid-cols-1 md:grid-cols-6 gap-2 items-center text-sm">
-          <input id="edit-name-${r.id}" value="${r.name}" class="border rounded px-2 py-1 md:col-span-2" />
-          <input id="edit-price-${r.id}" type="number" value="${r.price}" class="border rounded px-2 py-1" />
-          <input id="edit-cap-${r.id}" type="number" value="${r.capacity}" class="border rounded px-2 py-1" />
-          <input id="edit-type-${r.id}" value="${r.type || ''}" class="border rounded px-2 py-1" />
-          <div class="flex gap-1">
-            <button onclick="saveRoom(${r.id})" class="bg-gray-900 text-white px-2.5 py-1 rounded text-xs">저장</button>
-            <button onclick="removeRoom(${r.id})" class="bg-red-500 text-white px-2.5 py-1 rounded text-xs">삭제</button>
-          </div>
-          <input id="edit-desc-${r.id}" value="${r.description || ''}" class="border rounded px-2 py-1 md:col-span-3" placeholder="설명" />
-          <input id="edit-img-${r.id}" value="${r.image_url || ''}" class="border rounded px-2 py-1 md:col-span-3" placeholder="이미지 URL" />
+          <input id="edit-desc-${r.id}" value="${r.description || ''}" class="border rounded-xl px-3 py-2 md:col-span-6 text-xs" placeholder="설명" />
+          <input id="edit-img-${r.id}" value="${r.image_url || ''}" class="border rounded-xl px-3 py-2 md:col-span-6 text-xs" placeholder="이미지 URL" />
         </div>
       `).join('');
     }
@@ -402,15 +765,16 @@
         price: document.getElementById('new-room-price').value,
         capacity: document.getElementById('new-room-cap').value,
         image_url: document.getElementById('new-room-img').value.trim(),
-        description: document.getElementById('new-room-desc').value.trim(),
+        description: document.getElementById('new-room-desc').value.trim()
       };
-      if (!payload.name) return alert('객실 이름을 입력하세요.');
+      if (!payload.name) return showToast('객실 이름을 입력하세요.');
       await fetch('/api/rooms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      loadAdminRooms();
+      showToast('새 객실이 등록되었습니다.');
+      refreshAdminAll();
     }
 
     async function saveRoom(id) {
@@ -421,50 +785,86 @@
         capacity: document.getElementById('edit-cap-' + id).value,
         type: document.getElementById('edit-type-' + id).value,
         description: document.getElementById('edit-desc-' + id).value,
-        image_url: document.getElementById('edit-img-' + id).value,
+        image_url: document.getElementById('edit-img-' + id).value
       };
       await fetch('/api/rooms', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      alert('수정되었습니다.');
-      loadAdminRooms();
+      showToast('객실 정보가 저장되었습니다.');
+      refreshAdminAll();
     }
 
     async function removeRoom(id) {
       if (!confirm('객실을 삭제할까요?')) return;
       await fetch(`/api/rooms?id=${id}`, { method: 'DELETE' });
-      loadAdminRooms();
+      showToast('객실이 삭제되었습니다.');
+      refreshAdminAll();
     }
 
-    async function loadAdminUsers() {
-      const res = await fetch('/api/users');
-      const users = await res.json();
-      document.getElementById('admin-users-tbody').innerHTML = (Array.isArray(users) ? users : []).map(u => `
-        <tr class="border-b">
-          <td class="p-3">${u.id}</td>
-          <td class="p-3 font-medium">${u.name}</td>
-          <td class="p-3">${u.email}</td>
-          <td class="p-3">${u.is_admin ? '<span class="text-pink-brand font-bold">관리자</span>' : '일반'}</td>
-          <td class="p-3 text-xs text-gray-500">${new Date(u.created_at).toLocaleString()}</td>
+    function renderAdminUsers(users) {
+      document.getElementById('admin-users-tbody').innerHTML = users.map(u => `
+        <tr class="border-b last:border-0">
+          <td class="p-4">${u.id}</td>
+          <td class="p-4 font-bold">${u.name}</td>
+          <td class="p-4 text-gray-600">${u.email}</td>
+          <td class="p-4">${u.is_admin ? '<span class="text-xs font-extrabold text-[#FF3478] bg-rose-50 px-2.5 py-1 rounded-full">관리자</span>' : '<span class="text-xs text-gray-500">일반</span>'}</td>
+          <td class="p-4 text-xs text-gray-400">${new Date(u.created_at).toLocaleString()}</td>
+          <td class="p-4">
+            <button onclick="toggleAdmin(${u.id}, ${!u.is_admin})" class="text-xs font-bold px-3 py-1.5 rounded-lg border hover:bg-gray-50">
+              ${u.is_admin ? '권한 해제' : '관리자 지정'}
+            </button>
+          </td>
         </tr>
       `).join('');
     }
 
-    async function loadAdminBookings() {
-      const res = await fetch('/api/bookings');
-      const bookings = await res.json();
-      document.getElementById('admin-bookings-tbody').innerHTML = (Array.isArray(bookings) ? bookings : []).map(b => `
-        <tr class="border-b">
-          <td class="p-3 font-mono text-xs">${b.booking_code}</td>
-          <td class="p-3">${b.user_email}</td>
-          <td class="p-3">${b.room_name}</td>
-          <td class="p-3">${b.check_in}</td>
-          <td class="p-3">${b.guests}명</td>
-          <td class="p-3"><button onclick="deleteBooking(${b.id})" class="text-red-500 text-xs hover:underline">취소</button></td>
+    async function toggleAdmin(id, nextAdmin) {
+      await fetch('/api/users', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, is_admin: nextAdmin })
+      });
+      showToast('권한이 변경되었습니다.');
+      refreshAdminAll();
+    }
+
+    function renderAdminBookings(bookings) {
+      document.getElementById('admin-bookings-tbody').innerHTML = bookings.map(b => `
+        <tr class="border-b last:border-0">
+          <td class="p-4 font-mono text-xs font-bold">${b.booking_code}</td>
+          <td class="p-4">${b.user_email}</td>
+          <td class="p-4 font-semibold">${b.room_name}</td>
+          <td class="p-4 text-xs">${b.check_in}</td>
+          <td class="p-4">${b.guests}명</td>
+          <td class="p-4">
+            <select onchange="updateBookingStatus(${b.id}, this.value)" class="border rounded-lg px-2 py-1 text-xs font-bold bg-white">
+              <option value="CONFIRMED" ${b.status === 'CONFIRMED' ? 'selected' : ''}>CONFIRMED</option>
+              <option value="CHECKED_IN" ${b.status === 'CHECKED_IN' ? 'selected' : ''}>CHECKED_IN</option>
+              <option value="CANCELLED" ${b.status === 'CANCELLED' ? 'selected' : ''}>CANCELLED</option>
+            </select>
+          </td>
+          <td class="p-4"><button onclick="deleteBooking(${b.id}, false)" class="text-xs font-bold text-rose-600 hover:underline">삭제</button></td>
         </tr>
       `).join('');
+    }
+
+    async function updateBookingStatus(id, status) {
+      await fetch('/api/bookings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, status })
+      });
+      showToast('예약 상태가 업데이트되었습니다.');
+    }
+
+    async function deleteBooking(id, isMyTab) {
+      if (!confirm('예약을 취소/삭제할까요?')) return;
+      await fetch(`/api/bookings?id=${id}`, { method: 'DELETE' });
+      showToast('처리되었습니다.');
+      if (isMyTab) loadMyBookings();
+      else refreshAdminAll();
     }
 
     async function runCliCommand() {
@@ -477,41 +877,44 @@
       out.innerHTML += `
 <span class="text-white">$ ${cmd}</span>`;
       if (cmd === 'clear') {
-        out.innerHTML = '콘솔이 초기화되었습니다.';
+        out.textContent = '콘솔이 초기화되었습니다.';
       } else if (cmd === 'help') {
         out.innerHTML += `
-사용 가능한 명령어:
- - users    : 가입된 유저 수 및 목록 조회
- - rooms    : 등록된 객실 목록 조회
- - bookings : 전체 예약 내역 조회
- - clear    : 콘솔 화면 지우기`;
+명령어: help, users, rooms, bookings, reviews, clear`;
       } else if (cmd === 'users') {
-        const res = await fetch('/api/users');
-        const users = await res.json();
+        const users = await (await fetch('/api/users')).json();
         out.innerHTML += `
-총 유저 ${users.length}명:
-` + users.map(u => `  [${u.id}] ${u.name} (${u.email}) ${u.is_admin ? '[ADMIN]' : ''}`).join('');
+유저 ${users.length}명:
+` + users.map(u => `  #${u.id} ${u.name} <${u.email}> ${u.is_admin ? '[ADMIN]' : ''}`).join('
+');
       } else if (cmd === 'rooms') {
-        const res = await fetch('/api/rooms');
-        const rooms = await res.json();
+        const rooms = await (await fetch('/api/rooms')).json();
         out.innerHTML += `
-총 객실 ${rooms.length}개:
-` + rooms.map(r => `  [${r.id}] ${r.name} - ${r.price}원 (최대 ${r.capacity}명)`).join('');
+객실 ${rooms.length}개:
+` + rooms.map(r => `  #${r.id} ${r.name} (${r.type}) ★${Number(r.avg_rating||5).toFixed(1)}`).join('
+');
       } else if (cmd === 'bookings') {
-        const res = await fetch('/api/bookings');
-        const bookings = await res.json();
+        const bookings = await (await fetch('/api/bookings')).json();
         out.innerHTML += `
-총 예약 ${bookings.length}건:
-` + bookings.map(b => `  ${b.booking_code} | ${b.user_email} | ${b.room_name} (${b.check_in})`).join('');
+예약 ${bookings.length}건:
+` + bookings.map(b => `  ${b.booking_code} | ${b.user_email} | ${b.room_name} | ${b.status||'CONFIRMED'}`).join('
+');
+      } else if (cmd === 'reviews') {
+        const reviews = await (await fetch('/api/reviews')).json();
+        out.innerHTML += `
+후기 ${reviews.length}건:
+` + reviews.map(rv => `  ★${rv.rating} ${rv.user_name}: ${rv.comment}`).join('
+');
       } else {
         out.innerHTML += `
-알 수 없는 명령어입니다: ${cmd} (help 입력)`;
+알 수 없는 명령어: ${cmd}`;
       }
       out.scrollTop = out.scrollHeight;
     }
 
     updateAuthUI();
     loadRooms();
+    loadRecentReviews();
   </script>
 </body>
 </html>

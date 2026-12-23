@@ -1,6 +1,6 @@
 {
   "name": "woorijib-nolja",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
   "dependencies": {
     "@neondatabase/serverless": "^0.10.4"
