@@ -885,26 +885,22 @@
         const users = await (await fetch('/api/users')).json();
         out.innerHTML += `
 유저 ${users.length}명:
-` + users.map(u => `  #${u.id} ${u.name} <${u.email}> ${u.is_admin ? '[ADMIN]' : ''}`).join('
-');
+` + users.map(u => `  #${u.id} ${u.name} <${u.email}> ${u.is_admin ? '[ADMIN]' : ''}`).join('');
       } else if (cmd === 'rooms') {
         const rooms = await (await fetch('/api/rooms')).json();
         out.innerHTML += `
 객실 ${rooms.length}개:
-` + rooms.map(r => `  #${r.id} ${r.name} (${r.type}) ★${Number(r.avg_rating||5).toFixed(1)}`).join('
-');
+` + rooms.map(r => `  #${r.id} ${r.name} (${r.type}) ★${Number(r.avg_rating||5).toFixed(1)}`).join('');
       } else if (cmd === 'bookings') {
         const bookings = await (await fetch('/api/bookings')).json();
         out.innerHTML += `
 예약 ${bookings.length}건:
-` + bookings.map(b => `  ${b.booking_code} | ${b.user_email} | ${b.room_name} | ${b.status||'CONFIRMED'}`).join('
-');
+` + bookings.map(b => `  ${b.booking_code} | ${b.user_email} | ${b.room_name} | ${b.status||'CONFIRMED'}`).join('');
       } else if (cmd === 'reviews') {
         const reviews = await (await fetch('/api/reviews')).json();
         out.innerHTML += `
 후기 ${reviews.length}건:
-` + reviews.map(rv => `  ★${rv.rating} ${rv.user_name}: ${rv.comment}`).join('
-');
+` + reviews.map(rv => `  ★${rv.rating} ${rv.user_name}: ${rv.comment}`).join('');
       } else {
         out.innerHTML += `
 알 수 없는 명령어: ${cmd}`;
